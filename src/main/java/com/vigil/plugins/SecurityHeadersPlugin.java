@@ -13,7 +13,20 @@ public class SecurityHeadersPlugin implements PassivePlugin {
     private static final Map<String, Severity> REQUIRED_HEADERS = Map.of(
             "Content-Security-Policy", Severity.MEDIUM,
             "X-Frame-Options", Severity.LOW,
-            "X-Content-Type-Options", Severity.LOW
+            "X-Content-Type-Options", Severity.LOW,
+            "Referrer-Policy", Severity.LOW,
+            "Permissions-Policy", Severity.LOW
+    );
+
+    private static final List<String> LEAK_HEADERS = List.of(
+            "Server",
+            "X-Powered-By",
+            "X-AspNet-Version",
+            "X-AspNetMvc-Version",
+            "X-Generator",
+            "X-Runtime",
+            "Via",
+            "X-Served-By"
     );
 
     @Override
@@ -37,7 +50,7 @@ public class SecurityHeadersPlugin implements PassivePlugin {
         if (url.startsWith("https://") && headers.firstValue("Strict-Transport-Security").isEmpty()) {
             findings.add(new Finding(getPluginName(), "En-tête manquant : Strict-Transport-Security (HSTS)", Severity.MEDIUM, url, "Connexion HTTPS active sans politique HSTS imposée.", "Ajouter 'Strict-Transport-Security: max-age=31536000; includeSubDomains'."));
         }
-        for (String leakHeader : List.of("Server", "X-Powered-By")) {
+        for (String leakHeader : LEAK_HEADERS) {
             headers.firstValue(leakHeader).ifPresent(value -> findings.add(new Finding(getPluginName(), "Divulgation d'information : " + leakHeader, Severity.INFO, url, "En-tête " + leakHeader + " exposé : " + value, "Masquer ou supprimer l'en-tête " + leakHeader + " dans la configuration du serveur.")));
         }
 
